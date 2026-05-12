@@ -1,7 +1,21 @@
 import { mountEditor } from './editor.js';
 import {
-  listDocs, readDoc, writeDoc, deleteDoc, createDoc, clearPodCache,
+  listDocs, readDoc, writeDoc, deleteDoc, createDoc, clearPodCache, getDocsRoot,
 } from './storage.js';
+
+// Inline SVGs — small, monochrome, no icon library. currentColor lets CSS recolour them.
+const ICON_COPY = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
+const ICON_CHECK = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+const ICON_OPEN = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
+
+async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
 
 const view = document.getElementById('view');
 let destroyEditor = null;
@@ -69,8 +83,10 @@ async function renderList() {
     ul.replaceWith(wrap);
     return;
   }
+  const root = await getDocsRoot();
   for (const name of docs) {
     const ts = timestampFromName(name);
+    const docUrl = root + encodeURIComponent(name);
     const li = document.createElement('li');
 
     const main = document.createElement('div');
@@ -105,8 +121,44 @@ async function renderList() {
       if (t) a.textContent = t;
     }).catch(() => {});
 
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'action copy';
+    copyBtn.innerHTML = ICON_COPY;
+    copyBtn.title = 'Copy URL';
+    copyBtn.setAttribute('aria-label', `Copy URL for ${name}`);
+    copyBtn.onclick = async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const ok = await copyToClipboard(docUrl);
+      if (ok) {
+        copyBtn.innerHTML = ICON_CHECK;
+        copyBtn.classList.add('done');
+        setTimeout(() => {
+          copyBtn.innerHTML = ICON_COPY;
+          copyBtn.classList.remove('done');
+        }, 1200);
+      } else {
+        prompt('Copy this URL:', docUrl);
+      }
+    };
+    actions.appendChild(copyBtn);
+
+    const openLink = document.createElement('a');
+    openLink.className = 'action open';
+    openLink.innerHTML = ICON_OPEN;
+    openLink.href = docUrl;
+    openLink.target = '_blank';
+    openLink.rel = 'noopener noreferrer';
+    openLink.title = 'Open raw .md in a new tab';
+    openLink.setAttribute('aria-label', `Open raw ${name} in a new tab`);
+    openLink.onclick = (e) => { e.stopPropagation(); };
+    actions.appendChild(openLink);
+
     const del = document.createElement('button');
-    del.className = 'del';
+    del.className = 'action del';
     del.textContent = '×';
     del.title = 'Delete';
     del.setAttribute('aria-label', `Delete ${name}`);
@@ -118,7 +170,8 @@ async function renderList() {
       if (res.ok) renderList();
       else alert('Delete failed: ' + res.status + ' (logged in?)');
     };
-    li.appendChild(del);
+    actions.appendChild(del);
+    li.appendChild(actions);
     ul.appendChild(li);
   }
 }

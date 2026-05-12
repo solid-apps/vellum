@@ -112,6 +112,12 @@ export function getCachedPodUrl() {
   return cached;
 }
 
+// Resolves to the documents container URL on the user's pod.
+// Useful for UI that needs the absolute URL of a doc (share/copy/open buttons).
+export async function getDocsRoot() {
+  return ensureDocsUrl();
+}
+
 // ── CRUD ───────────────────────────────────────────────────
 
 export async function listDocs() {
