@@ -1,6 +1,6 @@
 import { mountEditor } from './editor.js';
 import {
-  listDocs, readDoc, writeDoc, deleteDoc, createDoc,
+  listDocs, readDoc, writeDoc, deleteDoc, createDoc, clearPodCache,
 } from './storage.js';
 
 const view = document.getElementById('view');
@@ -163,8 +163,8 @@ async function route() {
 }
 
 window.addEventListener('hashchange', route);
-['xlogin:login', 'xlogin:logout', 'xlogin:change'].forEach((ev) =>
-  window.addEventListener(ev, route),
-);
+window.addEventListener('xlogin:login', route);
+window.addEventListener('xlogin:change', route);
+window.addEventListener('xlogin:logout', () => { clearPodCache(); route(); });
 
 route();
