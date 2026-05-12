@@ -2,8 +2,15 @@
 // (pim:storage) after login, then cached in sessionStorage. Falls back to
 // same-origin for local-dev with no login.
 
-const APP_PATH = 'solidoc/documents/';
-const SS_KEY = 'vellum.docsUrl';
+// Pod-side path under the discovered storage root. Vellum stores docs in the
+// generic /public/documents/ folder rather than an app-specific subfolder, so
+// other Solid markdown editors can read/write the same files (filesystem-like
+// convention). The pod's existing /public/.acl already grants public-read +
+// owner-write, so no app-specific ACL is needed.
+const APP_PATH = 'public/documents/';
+// SS_KEY is versioned so an APP_PATH change invalidates stale caches in
+// users' sessionStorage on reload.
+const SS_KEY = 'vellum.docsUrl.v2';
 
 let cached = null;
 try { cached = sessionStorage.getItem(SS_KEY) || null } catch (_) {}
